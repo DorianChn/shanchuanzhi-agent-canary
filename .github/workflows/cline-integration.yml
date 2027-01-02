@@ -1,0 +1,50 @@
+name: Cline integration
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'integrations/cline/**'
+      - 'integrations/filesystem-mcp/**'
+      - 'src/**'
+      - 'package*.json'
+      - '.github/workflows/cline-integration.yml'
+  pull_request:
+    paths:
+      - 'integrations/cline/**'
+      - 'integrations/filesystem-mcp/**'
+      - 'src/**'
+      - 'package*.json'
+      - '.github/workflows/cline-integration.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            integrations/filesystem-mcp/package-lock.json
+            integrations/cline/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: integrations/filesystem-mcp
+      - run: npm run test:e2e
+        working-directory: integrations/filesystem-mcp
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: integrations/cline
+      - run: npm run postinstall
+        working-directory: integrations/cline
+      - run: npm run test:runtime
+        working-directory: integrations/cline
